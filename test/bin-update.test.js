@@ -589,7 +589,7 @@ function treeOf(dir) {
         out.push(path.relative(dir, p) + '/');
         walk(p);
       } else {
-        out.push(path.relative(dir, p) + ':' + fs.statSync(p).size);
+        out.push(path.relative(dir, p) + ':' + require('node:crypto').createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16));
       }
     }
   };
@@ -649,6 +649,15 @@ test('--version(通常): 固定設定が読めない・不正なときは「確�
       delete cfg.va39_patched_sha256;
       fs.writeFileSync(pinConfigPath(sb), JSON.stringify(cfg, null, 2) + '\n');
     }, { MOCK_VA_BITS: '39' }],
+    ['設定ファイルの読取失敗(ディレクトリに置き換え)', (sb) => {
+      fs.rmSync(pinConfigPath(sb));
+      fs.mkdirSync(pinConfigPath(sb));
+    }, {}],
+    ['タグ不明', (sb) => {
+      const cfg = JSON.parse(fs.readFileSync(pinConfigPath(sb), 'utf8'));
+      cfg.tag_name = '../x';
+      fs.writeFileSync(pinConfigPath(sb), JSON.stringify(cfg, null, 2) + '\n');
+    }, {}],
   ];
   cases.forEach(([label, mutate, extraEnv], i) => {
     const sb = setup(`nf-unknown-${i}`, '1.2.16', { consent: true });
@@ -676,11 +685,14 @@ test('--version(通常): 最初の検査のあとに本体が消えた場合(再
   prepareVa39Cache(sb, '1.2.16');
   // 再検査(bin/agy.js が bc.inspectFile を呼ぶ箇所)だけが missing を返すようにする。
   // 最初の検査(binary-cache 内部の呼び出し)は実物のまま ok を返す。サンドボックスのパッケージの lib を対象にする
+  const recheckLog = path.join(sb.dir, 'recheck.log');
   const preload = path.join(sb.dir, 'recheck-missing.js');
   const libPath = path.join(path.resolve(path.dirname(sb.agy), '..'), 'lib', 'binary-cache.js');
   fs.writeFileSync(preload, [
     `const bc = require(${JSON.stringify(libPath)});`,
-    "bc.inspectFile = () => 'missing';",
+    "const fs = require('node:fs');",
+    `const log = ${JSON.stringify(recheckLog)};`,
+    "bc.inspectFile = () => { fs.appendFileSync(log, 'recheck\\n'); return 'missing'; };",
     '',
   ].join('\n'));
   const before = treeOf(sb.home);
@@ -690,6 +702,7 @@ test('--version(通常): 最初の検査のあとに本体が消えた場合(再
     NODE_OPTIONS: '--require ' + MOCK + ' --require ' + preload,
   });
   assertNoFetchExit(sb, r, MSG_MISSING, 'race', before);
+  assert.ok(readLog(recheckLog).length >= 1, '再検査に到達していない(最初の検査で終了した)');
 });
 
 test('--version(通常): 本体の実行後にキャッシュが消えても自己回復せず、本体の終了コードを返す', () => {

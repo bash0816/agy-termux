@@ -313,3 +313,30 @@ test('R3 自己回復の理由は重ならない: 起動した成果物が消え
   assert.equal(countGets(sb), 2);
   assert.deepEqual(loaderPaths(r.stdout), [sb.target]);
 });
+
+// --version でも REFRESH=1 を指定したときは従来どおり、本体の実行後にキャッシュが消えたら 1 回だけ取得し直して起動する(自己回復)
+test('E5v REFRESH=1 の --version は従来どおり自己回復する', () => {
+  const sb = setup('e5v-refresh', '1.3.0');
+  const counter = path.join(sb.dir, 'loader-count');
+  const loaderFile = path.join(sb.prefix, 'glibc', 'lib', 'ld-linux-aarch64.so.1');
+  // E5 と同じ作り: 1 回目の起動では自分の成果物を消して失敗し、2 回目以降は正常に起動する
+  fs.writeFileSync(loaderFile, [
+    `#!${process.execPath}`,
+    "const fs = require('node:fs');",
+    'const args = process.argv.slice(2);',
+    "const bin = args[args.indexOf('--library-path') + 2];",
+    'const counter = process.env.COUNTER_FILE;',
+    'const n = fs.existsSync(counter) ? Number(fs.readFileSync(counter, "utf8")) : 0;',
+    'fs.writeFileSync(counter, String(n + 1));',
+    'if (n === 0) { fs.rmSync(bin); process.stderr.write("vanished\\n"); process.exit(1); }',
+    "console.log('LOADER_RAN version=1.3.0 path=' + bin);",
+    'process.exit(0);',
+    '',
+  ].join('\n'));
+  fs.chmodSync(loaderFile, 0o755);
+  const r = h.runAgy(sb, ['--version'], { MOCK_ROUTES: sb.routes, AGY_TERMUX_REFRESH: '1', COUNTER_FILE: counter });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /キャッシュが入れ替わったため、取得し直して起動します/);
+  assert.equal(fs.readFileSync(counter, 'utf8'), '2');
+  assert.deepEqual(loaderPaths(r.stdout), [sb.target]);
+});

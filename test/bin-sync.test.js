@@ -907,3 +907,54 @@ test('SY4 VA39 の pin が有効でも、サイズが違うキャッシュは『
   assert.doesNotMatch(r.stdout, /取得済みです/, r.stdout + r.stderr);
   assert.equal(countGets(sb), 1, r.stdout + r.stderr);
 });
+
+// FORCE_LATEST 用の fixture(FL1 と同じ): pin は 1.3.0、最新版 API は 1.3.5 の偽 tarball を返す
+const LATEST_API_URL = 'https://api.github.com/repos/google-antigravity/antigravity-cli/releases/latest';
+const LATEST_TARBALL_URL = 'https://mock.test/latest-1.3.5.tar.gz';
+
+function setupForceLatest(name) {
+  const sb = setup(name, { pkgVersion: '1.3.0', pinVersion: '1.3.0' });
+  setRoute(sb.routes, { kind: 'body', body: JSON.stringify({ tag_name: 'v1.3.5', assets: [{ name: 'agy_cli_linux_arm64.tar.gz', browser_download_url: LATEST_TARBALL_URL }] }) }, LATEST_API_URL);
+  const bin135 = h.makeBinary(path.join(sb.dir, 'bin-135'), '1.3.5');
+  setRoute(sb.routes, { kind: 'file', file: bin135.tarPath }, LATEST_TARBALL_URL);
+  return sb;
+}
+
+// E5 と同じ作りの偽 loader: 1 回目は自分の成果物を消して失敗し、2 回目以降は正常に起動する。counter のパスを返す
+function writeHealingLoader(sb) {
+  const counter = path.join(sb.dir, 'loader-count');
+  const loaderFile = path.join(sb.prefix, 'glibc', 'lib', 'ld-linux-aarch64.so.1');
+  fs.writeFileSync(loaderFile, [
+    `#!${process.execPath}`,
+    "const fs = require('node:fs');",
+    'const args = process.argv.slice(2);',
+    "const bin = args[args.indexOf('--library-path') + 2];",
+    'const counter = process.env.COUNTER_FILE;',
+    'const n = fs.existsSync(counter) ? Number(fs.readFileSync(counter, "utf8")) : 0;',
+    'fs.writeFileSync(counter, String(n + 1));',
+    'if (n === 0) { fs.rmSync(bin); process.stderr.write("vanished\\n"); process.exit(1); }',
+    "console.log('LOADER_RAN version=1.3.5 path=' + bin);",
+    'process.exit(0);',
+    '',
+  ].join('\n'));
+  fs.chmodSync(loaderFile, 0o755);
+  return counter;
+}
+
+test('FL2 FORCE_LATEST=1 の --version は従来どおり自己回復する', () => {
+  const sb = setupForceLatest('fl2');
+  const counter = writeHealingLoader(sb);
+  const r = h.runAgy(sb, ['--version'], { MOCK_ROUTES: sb.routes, AGY_TERMUX_FORCE_LATEST: '1', COUNTER_FILE: counter });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /キャッシュが入れ替わったため、取得し直して起動します/);
+  assert.equal(fs.readFileSync(counter, 'utf8'), '2');
+});
+
+test('FL3 REFRESH=1 と FORCE_LATEST=1 の --version は従来どおり自己回復する', () => {
+  const sb = setupForceLatest('fl3');
+  const counter = writeHealingLoader(sb);
+  const r = h.runAgy(sb, ['--version'], { MOCK_ROUTES: sb.routes, AGY_TERMUX_FORCE_LATEST: '1', AGY_TERMUX_REFRESH: '1', COUNTER_FILE: counter });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /キャッシュが入れ替わったため、取得し直して起動します/);
+  assert.equal(fs.readFileSync(counter, 'utf8'), '2');
+});
