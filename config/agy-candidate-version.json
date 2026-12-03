@@ -1,8 +1,8 @@
 {
-  "tag_name": "1.5.22",
-  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.22/agy_cli_linux_arm64.tar.gz",
-  "sha256_tar": "e30a9c3967d83cbd133db82270f2f594cecf2d69b015d233687c0b9554478df1",
-  "sha256_binary": "7168f58a1793e4aa793206aef3b5b250b4d0db22f145a631235f71953d4723bf",
+  "tag_name": "1.5.23",
+  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.23/agy_cli_linux_arm64.tar.gz",
+  "sha256_tar": "ddfafac9ff4370d5d47b62ce941c54489c2baa3d9dfce941807abe98102e9bd9",
+  "sha256_binary": "06216df2b020c80b012e1e931a2926e83252c45949fb985848db4d4c9d85e53b",
   "va39_patcher_rev": 2,
   "va39_patch_counts": {
     "ubfx": 0,
@@ -15,7 +15,7 @@
     {
       "kind": "main",
       "offset": 0,
-      "size": 267342824,
+      "size": 268391400,
       "counts": {
         "ubfx": 0,
         "lsl": 7,
@@ -26,7 +26,7 @@
     },
     {
       "kind": "embedded",
-      "offset": 229913315,
+      "offset": 230851923,
       "size": 6247168,
       "counts": {
         "ubfx": 0,
@@ -37,19 +37,19 @@
       }
     }
   ],
-  "va39_patched_sha256": "11fc70519150c3caef2a238afabef22f907b1fdd2bbd5b0a71ed3982f3ab661a",
-  "va39_patched_size": 267342824,
+  "va39_patched_sha256": "caf81dcc89cd0caca7bd8cb8d69f19574aaaa063866dce6455fa4d8852220468",
+  "va39_patched_size": 268391400,
   "va39_baseline_comparison": {
     "status": "changed",
     "differences": [
-      "breakdown[0].size: 257774256 -> 267342824",
-      "breakdown[1].offset: 226731826 -> 229913315",
+      "breakdown[0].size: 257774256 -> 268391400",
+      "breakdown[1].offset: 226731826 -> 230851923",
       "breakdown[1].size: 6263488 -> 6247168"
     ]
   },
-  "release_id": 465930690,
-  "asset_id": 821054954,
-  "asset_updated_at": "2026-12-02T07:05:03Z",
+  "release_id": 467389900,
+  "asset_id": 826078671,
+  "asset_updated_at": "2026-12-03T07:31:05Z",
   "source_repo": "google-antigravity/antigravity-cli",
   "detected_date": "2026-12-03",
   "status": "pending_device_verification"
