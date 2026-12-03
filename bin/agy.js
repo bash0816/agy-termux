@@ -14,8 +14,16 @@ const MSG_DOWNLOAD_DECLINED = '[agy] 同意されなかったため、バイナ�
 const MSG_COMPAT_DECLINED = '[agy] 互換調整に同意されなかったため、バイナリは取得しません。取得するには、もう一度 agy を実行して同意してください';
 const MSG_NO_INPUT = '[agy] 同意の入力がありません。端末から agy を実行してください';
 
+// agy の版は major.minor.patch(先頭ゼロなしの 10 進数)。npm のコマンドに入れる版は、この形式のものだけにする
+const STRICT_VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+// このパッケージ自身の版(読めないときは undefined)
+function ownPackageVersion() {
+  try { return require('../package.json').version; } catch { return undefined; }
+}
+
 // 通常の --version(FORCE_LATEST / REFRESH なし)で本体の版を表示できないときの案内(stderr に出す行)。state は missing / invalid / unknown
-function renderVersionUnavailable(state, tag) {
+function renderVersionUnavailable(state, tag, pkgVersion) {
   if (state === 'missing') {
     return [
       `[agy] 本体 ${tag} は未取得のため、版を表示できません(異常ではありません)。`,
@@ -28,9 +36,12 @@ function renderVersionUnavailable(state, tag) {
       '  agy を起動すると取得し直します。起動で失敗した場合は、そこに表示される原因に従ってください。',
     ];
   }
+  const reinstall = typeof pkgVersion === 'string' && STRICT_VERSION_RE.test(pkgVersion)
+    ? `  パッケージが壊れている可能性があります。npm install -g @bash0816/agy-termux@${pkgVersion} で入れ直してください。`
+    : '  パッケージが壊れている可能性があります。インストールしている版を指定して npm で入れ直してください。';
   return [
     '[agy] 固定版の設定または互換性情報を確認できないため、版を表示できません。',
-    '  パッケージが壊れている可能性があります。npm install -g @bash0816/agy-termux で入れ直してください。',
+    reinstall,
     '  入れ直しても続く場合は agy を起動すると、同意のあとに詳細が表示されることがあります。',
   ];
 }
@@ -307,7 +318,7 @@ async function main() {
       pinned = { state: 'unknown', tag: null };
     }
     if (pinned.state !== 'ok') {
-      renderVersionUnavailable(pinned.state, pinned.tag).forEach((l) => console.error(l));
+      renderVersionUnavailable(pinned.state, pinned.tag, ownPackageVersion()).forEach((l) => console.error(l));
       process.exit(1);
     }
     pinnedOk = true;
@@ -356,7 +367,7 @@ async function main() {
   const cacheHit = !forceRefresh && cacheState === 'ok';
   // 通常の --version は、再検査で本体が無い・壊れていたとき(最初の検査後に入れ替わった場合)も取得に進まない
   if (plainVersion && !cacheHit) {
-    renderVersionUnavailable(cacheState, tagName).forEach((l) => console.error(l));
+    renderVersionUnavailable(cacheState, tagName, ownPackageVersion()).forEach((l) => console.error(l));
     process.exit(1);
   }
 

@@ -665,7 +665,8 @@ test('--version(通常): 固定設定が読めない・不正なときは「確�
     const before = treeOf(sb.home);
     const r = runAgy(sb, ['--version'], { MOCK_HTTPS_MODE: 'tripwire', ...extraEnv });
     assertNoFetchExit(sb, r, MSG_UNKNOWN, label, before);
-    assert.match(r.stderr, /npm install -g @bash0816\/agy-termux/, label);
+    assert.match(r.stderr, /npm install -g @bash0816\/agy-termux@1\.2\.16(?![0-9.])/, label);
+    assert.doesNotMatch(r.stderr, /npm install -g @bash0816\/agy-termux(?!@)/, label);
   });
 });
 
@@ -801,4 +802,28 @@ test('--version(対照): FORCE_LATEST=1 は TTY で未回答だと同意を待�
   const sb = setup('nf-tty-control', '1.2.16', { consent: false });
   const r = await runAgyOpenStdin(sb, ['--version'], { AGY_TERMUX_FORCE_LATEST: '1', MOCK_HTTPS_MODE: 'tripwire' }, 3000);
   assert.equal(r.timedOut, true, r.stderr);
+});
+
+test('--version(通常): package.json の版が無効なときは、版を指定して入れ直す案内になる(版なしの npm install は出さない)', () => {
+  const badVersions = [
+    ['空文字', (pkg) => { pkg.version = ''; }],
+    ['2 要素', (pkg) => { pkg.version = '1.2'; }],
+    ['空白入り', (pkg) => { pkg.version = 'x y'; }],
+    ['先頭ゼロ', (pkg) => { pkg.version = '01.2.3'; }],
+    ['pre-release', (pkg) => { pkg.version = '1.2.3-beta.1'; }],
+    ['version なし', (pkg) => { delete pkg.version; }],
+  ];
+  badVersions.forEach(([label, mutate], i) => {
+    const sb = setup(`nf-badver-${i}`, '1.2.16', { consent: true });
+    fs.unlinkSync(pinConfigPath(sb)); // unknown の経路を作る
+    const pkgPath = path.join(path.resolve(path.dirname(sb.agy), '..'), 'package.json');
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    mutate(pkg);
+    fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+    const before = treeOf(sb.home);
+    const r = runAgy(sb, ['--version'], { MOCK_HTTPS_MODE: 'tripwire' });
+    assertNoFetchExit(sb, r, MSG_UNKNOWN, label, before);
+    assert.match(r.stderr, /インストールしている版を指定して/, label);
+    assert.doesNotMatch(r.stderr, /npm install -g @bash0816\/agy-termux/, label);
+  });
 });
