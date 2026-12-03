@@ -1,8 +1,8 @@
 {
-  "tag_name": "1.5.16",
-  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.16/agy_cli_linux_arm64.tar.gz",
-  "sha256_tar": "7ddeec790084e550af18adb04a5b6c5fdf2db3e1026854f49901a04cb4265c7e",
-  "sha256_binary": "7d077f7953c1f80d3fe3cac6c491c5c389bde3d05f8b3fc71b1a3f7e7f6a9cef",
+  "tag_name": "1.5.22",
+  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.22/agy_cli_linux_arm64.tar.gz",
+  "sha256_tar": "e30a9c3967d83cbd133db82270f2f594cecf2d69b015d233687c0b9554478df1",
+  "sha256_binary": "7168f58a1793e4aa793206aef3b5b250b4d0db22f145a631235f71953d4723bf",
   "va39_patcher_rev": 2,
   "va39_patch_counts": {
     "ubfx": 0,
@@ -15,7 +15,7 @@
     {
       "kind": "main",
       "offset": 0,
-      "size": 257774256,
+      "size": 267342824,
       "counts": {
         "ubfx": 0,
         "lsl": 7,
@@ -26,8 +26,8 @@
     },
     {
       "kind": "embedded",
-      "offset": 226731826,
-      "size": 6263488,
+      "offset": 229913315,
+      "size": 6247168,
       "counts": {
         "ubfx": 0,
         "lsl": 0,
@@ -37,13 +37,13 @@
       }
     }
   ],
-  "va39_patched_sha256": "7ed6010694768460ac5313b472a67d32d153e48d7fc0a44c003a4939748f30c2",
-  "va39_patched_size": 257774256,
-  "release_id": 456293630,
-  "asset_id": 785631432,
-  "asset_updated_at": "2026-11-24T04:06:44Z",
+  "va39_patched_sha256": "11fc70519150c3caef2a238afabef22f907b1fdd2bbd5b0a71ed3982f3ab661a",
+  "va39_patched_size": 267342824,
+  "release_id": 465930690,
+  "asset_id": 821054954,
+  "asset_updated_at": "2026-12-02T07:05:03Z",
   "source_repo": "google-antigravity/antigravity-cli",
-  "verified_date": "2026-11-26",
+  "verified_date": "2026-12-04",
   "release_state": "stable",
-  "notes": "Promoted via promote-agy-candidate.js --confirm-device-verified on 2026-11-26. VA39 expectation change approved: 1.5.16 のパッチ件数・patcher rev・コンテナ構成は 1.5.9 と同一で、本体サイズ差に伴う offset と size のみが変化。1.5.16 を端末で起動確認(2026-11-26) (changed: breakdown[0].size: 249582256 -> 257774256; breakdown[1].offset: 218602401 -> 226731826; breakdown[1].size: 6249360 -> 6263488). Device/functional verification confirmed by the operator invoking this script with --confirm-device-verified."
+  "notes": "Promoted via promote-agy-candidate.js --confirm-device-verified on 2026-12-04. VA39 expectation change approved: 1.5.22 のパッチ件数・patcher rev・コンテナ構成は 1.5.16 と同一で、本体サイズ差に伴う offset と size のみが変化している。1.5.22 を端末の TUI で確認した (changed: breakdown[0].size: 257774256 -> 267342824; breakdown[1].offset: 226731826 -> 229913315; breakdown[1].size: 6263488 -> 6247168). Device/functional verification confirmed by the operator invoking this script with --confirm-device-verified."
 }
