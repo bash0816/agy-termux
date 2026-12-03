@@ -13,6 +13,28 @@ const consent = createConsent({ file: CONSENT_FILE, fs, stdin: process.stdin, st
 const MSG_DOWNLOAD_DECLINED = '[agy] 同意されなかったため、バイナリは取得しません。取得するには、もう一度 agy を実行して同意してください';
 const MSG_COMPAT_DECLINED = '[agy] 互換調整に同意されなかったため、バイナリは取得しません。取得するには、もう一度 agy を実行して同意してください';
 const MSG_NO_INPUT = '[agy] 同意の入力がありません。端末から agy を実行してください';
+
+// 通常の --version(FORCE_LATEST / REFRESH なし)で本体の版を表示できないときの案内(stderr に出す行)。state は missing / invalid / unknown
+function renderVersionUnavailable(state, tag) {
+  if (state === 'missing') {
+    return [
+      `[agy] 本体 ${tag} は未取得のため、版を表示できません(異常ではありません)。`,
+      '  agy を一度起動すると取得します(約91MB・初回のみ・数分かかることがあります)。',
+    ];
+  }
+  if (state === 'invalid') {
+    return [
+      `[agy] 取得済みの本体 ${tag} を確認できないため、版を表示できません(壊れている、または読めない可能性があります)。`,
+      '  agy を起動すると取得し直します。起動で失敗した場合は、そこに表示される原因に従ってください。',
+    ];
+  }
+  return [
+    '[agy] 固定版の設定または互換性情報を確認できないため、版を表示できません。',
+    '  パッケージが壊れている可能性があります。npm install -g @bash0816/agy-termux で入れ直してください。',
+    '  入れ直しても続く場合は agy を起動すると、同意のあとに詳細が表示されることがあります。',
+  ];
+}
+
 // bin/agy.js は "<prefix>/lib/node_modules/@bash0816/agy-termux/bin/agy.js" に配置される
 // (npmのグローバルインストールの標準レイアウト)。ここから4階層上がprefixになる。
 // 純粋な文字列パス計算のみ行うため、テストではfsアクセスなしで検証できる。
@@ -270,12 +292,25 @@ async function main() {
     console.error('[agy] glibc loader が見つかりません。');
     console.error('  pkg install glibc-repo && pkg install glibc'); process.exit(1);
   }
-  // --version 時、固定版のキャッシュが有効なら取得しないので同意ゲートを通さない(通信・同意・取得判定はしない)
+  // 通常の --version(FORCE_LATEST / REFRESH なし)は、固定版の本体が手元に無いときに取得しない。
+  // 本体が取得済みで健全なときだけ本体の --version を実行し、それ以外は stderr に案内して終了コード 1(stdout は空)。
+  // 同意ゲートより前に判定する(通信・同意・取得判定はしない)。設定の読み込み失敗(require 時の例外を含む)は unknown として扱う
+  const plainVersion = versionMode && process.env.AGY_TERMUX_FORCE_LATEST !== '1' && process.env.AGY_TERMUX_REFRESH !== '1';
   let pinnedOk = false;
-  if (versionMode && process.env.AGY_TERMUX_FORCE_LATEST !== '1' && process.env.AGY_TERMUX_REFRESH !== '1') {
-    const { inspectPinned } = require('../lib/binary-cache');
-    const { readPinnedMeta } = require('../lib/downloader');
-    pinnedOk = inspectPinned({ readPinnedMeta, installDir: INSTALL_DIR }).state === 'ok';
+  if (plainVersion) {
+    let pinned;
+    try {
+      const { inspectPinned } = require('../lib/binary-cache');
+      const { readPinnedMeta } = require('../lib/downloader');
+      pinned = inspectPinned({ readPinnedMeta, installDir: INSTALL_DIR });
+    } catch {
+      pinned = { state: 'unknown', tag: null };
+    }
+    if (pinned.state !== 'ok') {
+      renderVersionUnavailable(pinned.state, pinned.tag).forEach((l) => console.error(l));
+      process.exit(1);
+    }
+    pinnedOk = true;
   }
   if (!pinnedOk) {
     const g = await consent.gateDownload();
@@ -319,6 +354,11 @@ async function main() {
   // 'ok' | 'missing' | 'invalid'。取得の予告に理由を出すため状態を保持する
   const cacheState = bc.inspectFile({ fs, file: tmp, expectedSize });
   const cacheHit = !forceRefresh && cacheState === 'ok';
+  // 通常の --version は、再検査で本体が無い・壊れていたとき(最初の検査後に入れ替わった場合)も取得に進まない
+  if (plainVersion && !cacheHit) {
+    renderVersionUnavailable(cacheState, tagName).forEach((l) => console.error(l));
+    process.exit(1);
+  }
 
   // バイナリを取得して配置する。取得の前に予告を出す(取得の進捗はダウンロード側が出す)
   const install = async (reason) => {
@@ -378,7 +418,7 @@ async function main() {
   // 自己回復は launch 全体で 1 回だけ。キャッシュの実体が消えていた場合に限り、取得し直して起動する
   let recovered = false;
   let r = await launchOnce(!cacheHit, forceRefresh ? 'refresh' : cacheState);
-  if (!r.signal && r.code !== 0 && !fs.existsSync(tmp) && !recovered) {
+  if (!r.signal && r.code !== 0 && !fs.existsSync(tmp) && !recovered && !plainVersion) {
     recovered = true;
     process.stderr.write('[agy] キャッシュが入れ替わったため、取得し直して起動します...\n');
     r = await launchOnce(true, 'self_heal');

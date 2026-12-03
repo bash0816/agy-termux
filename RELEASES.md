@@ -22,11 +22,11 @@ npm install -g @bash0816/agy-termux
 
 ## Unreleased
 
-- `agy --version`（`-v`、`-V`、`version` も同じ）は同梱の agy 本体を実行し、その出力をそのまま表示します。本体が未取得または壊れている場合は、同意を求めてから取得して実行します。同意がない場合、非対話実行の場合、取得に失敗した場合は、何も出力せず終了コード 1 で終了します。
+- `agy --version`（`-v`、`-V`、`version` も同じ）は、本体が取得済みで健全なときだけ、同梱の agy 本体を実行して出力をそのまま表示します。本体が未取得・壊れている・確認できないときは、取得せずに stderr に案内を表示し、標準出力は空のまま終了コード 1 で終了します(本体の取得は `agy` を一度起動すると行われます)。従来、未取得の環境で `agy --version` が取得まで行っていた使い方は、初回は終了コード 1 になります。`AGY_TERMUX_FORCE_LATEST=1` / `AGY_TERMUX_REFRESH=1` を指定した場合は従来どおり、同意を求め、必要なら取得してから実行します。
 - `agy update` は、バイナリを取得できたかどうかを含む更新の結果を終了コードで返します。バイナリが未取得のまま終わった場合は終了コード 1 で終了し、その旨を表示します。
 - 修正版への最初の `agy update` は古いコードで実行されるため、上記の保証が効かない場合があります。その後 `agy --version` で確認してください。
 
-- `agy --version` (also `-v`, `-V`, `version`) runs the bundled agy binary and prints its output as-is. If the binary is missing or damaged, it asks for consent, fetches it, then runs it. Without consent, in non-interactive use, or if the fetch fails, it prints nothing and exits with status 1.
+- `agy --version` (also `-v`, `-V`, `version`) runs the bundled agy binary and prints its output as-is, but only if the binary has already been fetched and is valid. If it is missing, damaged, or cannot be checked, it does not fetch it: it prints a message to stderr, prints nothing to stdout, and exits with status 1 (run `agy` once to fetch the binary). Scripts that relied on `agy --version` fetching the binary on a fresh install now get exit status 1 the first time. With `AGY_TERMUX_FORCE_LATEST=1` or `AGY_TERMUX_REFRESH=1`, the previous behavior is kept: it asks for consent, fetches if needed, then runs.
 - `agy update` returns its update result, including whether the binary was fetched, as its exit status. If the binary is still not fetched, it exits with status 1 and prints a message saying so.
 - The first `agy update` to the fixed version runs the old code, so the guarantees above may not apply to that run. Check with `agy --version` afterward.
 

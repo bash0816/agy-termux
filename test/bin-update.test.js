@@ -452,7 +452,7 @@ test('--version: 未取得・同意なし非TTYは stdout 空で終了コード 
     const r = runAgy(sb, [alias], { MOCK_HTTPS_MODE: 'tripwire' });
     assert.equal(r.status, 1, `${alias}: ${r.stderr}`);
     assert.equal(r.stdout, '', alias);
-    assert.match(r.stderr, /同意/, alias);
+    assert.match(r.stderr, /未取得のため、版を表示できません/, alias);
     // 通信は 0 回、隔離 HOME には何も作らない
     assert.deepEqual(readLog(sb.mockLog), [], alias);
     assert.deepEqual(readLog(sb.npmLog), [], alias);
@@ -478,7 +478,7 @@ test('--version: 壊れたキャッシュは同意なし非TTYで stdout 空・�
   const r = runAgy(sb, ['--version'], { MOCK_VA_BITS: '39', MOCK_HTTPS_MODE: 'tripwire' });
   assert.equal(r.status, 1, r.stderr);
   assert.equal(r.stdout, '');
-  assert.match(r.stderr, /同意/);
+  assert.match(r.stderr, /取得済みの本体 \S+ を確認できないため、版を表示できません/);
   assert.deepEqual(readLog(sb.mockLog), []);
 });
 
@@ -574,4 +574,218 @@ test('--version: 取得済みキャッシュでも同意がなければ通信・
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(readLog(sb.mockLog), []);
   assert.deepEqual(readLog(sb.npmLog), []);
+});
+
+// ---- 通常の --version(FORCE_LATEST / REFRESH なし)は、本体が手元に無い・健全でないときに取得しない ----
+const { spawn: spawnChild } = require('node:child_process');
+
+// ディレクトリ配下の全エントリを「相対パス(ファイルは :サイズ)」の配列で返す。実行前後の比較に使う
+function treeOf(dir) {
+  const out = [];
+  const walk = (d) => {
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, ent.name);
+      if (ent.isDirectory()) {
+        out.push(path.relative(dir, p) + '/');
+        walk(p);
+      } else {
+        out.push(path.relative(dir, p) + ':' + fs.statSync(p).size);
+      }
+    }
+  };
+  walk(dir);
+  return out.sort();
+}
+
+// サンドボックスのパッケージにある固定版の設定ファイル
+function pinConfigPath(sb) {
+  return path.join(path.resolve(path.dirname(sb.agy), '..'), 'config', 'agy-verified-versions.json');
+}
+
+const NO_FETCH_ALIASES = ['--version', '-v', '-V', 'version'];
+const MSG_MISSING = /本体 \S+ は未取得のため、版を表示できません/;
+const MSG_INVALID = /取得済みの本体 \S+ を確認できないため、版を表示できません/;
+const MSG_UNKNOWN = /固定版の設定または互換性情報を確認できないため、版を表示できません/;
+
+// 通常の --version が取得に進まず、案内を stderr に出して終了コード 1(stdout 空・通信 0 回・HOME 不変)で終わることを確かめる
+function assertNoFetchExit(sb, r, expected, label, before) {
+  assert.equal(r.status, 1, `${label}: ${r.stderr}`);
+  assert.equal(r.stdout, '', label);
+  assert.match(r.stderr, expected, label);
+  assert.deepEqual(readLog(sb.mockLog), [], label);
+  assert.deepEqual(readLog(sb.npmLog), [], label);
+  assert.deepEqual(treeOf(sb.home), before, label);
+}
+
+test('--version(通常): 同意済み・未取得でも取得せず、案内を stderr に出して終了コード 1(4 つの別名)', () => {
+  NO_FETCH_ALIASES.forEach((alias, i) => {
+    const sb = setup(`nf-missing-${i}`, '1.2.16', { consent: true });
+    const before = treeOf(sb.home);
+    const r = runAgy(sb, [alias], { MOCK_HTTPS_MODE: 'tripwire' });
+    assertNoFetchExit(sb, r, MSG_MISSING, alias, before);
+    assert.match(r.stderr, /agy を一度起動すると取得します/, alias);
+  });
+});
+
+test('--version(通常): 同意済み・本体が壊れていても取得せず、案内して終了コード 1', () => {
+  const sb = setup('nf-invalid', '1.2.16', { consent: true });
+  prepareVa39Cache(sb, '1.2.16', 1024);
+  const before = treeOf(sb.home);
+  const r = runAgy(sb, ['--version'], { MOCK_VA_BITS: '39', MOCK_HTTPS_MODE: 'tripwire' });
+  assertNoFetchExit(sb, r, MSG_INVALID, 'invalid', before);
+});
+
+test('--version(通常): 固定設定が読めない・不正なときは「確認できない」案内で終了コード 1(取得しない)', () => {
+  const cases = [
+    ['JSON 構文不正', (sb) => fs.writeFileSync(pinConfigPath(sb), '{ not json'), {}],
+    ['JSON 欠落', (sb) => fs.unlinkSync(pinConfigPath(sb)), {}],
+    ['sha256_tar 欠落', (sb) => {
+      const cfg = JSON.parse(fs.readFileSync(pinConfigPath(sb), 'utf8'));
+      delete cfg.sha256_tar;
+      fs.writeFileSync(pinConfigPath(sb), JSON.stringify(cfg, null, 2) + '\n');
+    }, {}],
+    ['VA39 期待値の欄不足', (sb) => {
+      const cfg = JSON.parse(fs.readFileSync(pinConfigPath(sb), 'utf8'));
+      delete cfg.va39_patched_sha256;
+      fs.writeFileSync(pinConfigPath(sb), JSON.stringify(cfg, null, 2) + '\n');
+    }, { MOCK_VA_BITS: '39' }],
+  ];
+  cases.forEach(([label, mutate, extraEnv], i) => {
+    const sb = setup(`nf-unknown-${i}`, '1.2.16', { consent: true });
+    mutate(sb);
+    const before = treeOf(sb.home);
+    const r = runAgy(sb, ['--version'], { MOCK_HTTPS_MODE: 'tripwire', ...extraEnv });
+    assertNoFetchExit(sb, r, MSG_UNKNOWN, label, before);
+    assert.match(r.stderr, /npm install -g @bash0816\/agy-termux/, label);
+  });
+});
+
+test('--version(通常): glibc loader が無いときは loader の案内が優先される', () => {
+  const sb = setup('nf-noloader', '1.2.16', { consent: true });
+  fs.rmSync(path.join(sb.prefix, 'glibc', 'lib', 'ld-linux-aarch64.so.1'));
+  const r = runAgy(sb, ['--version'], { MOCK_HTTPS_MODE: 'tripwire' });
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, /glibc loader が見つかりません/);
+  assert.doesNotMatch(r.stderr, /版を表示できません/);
+  assert.deepEqual(readLog(sb.mockLog), []);
+});
+
+test('--version(通常): 最初の検査のあとに本体が消えた場合(再検査)も、取得せず案内して終了コード 1', () => {
+  const sb = setup('nf-race', '1.2.16', { consent: true });
+  prepareVa39Cache(sb, '1.2.16');
+  // 再検査(bin/agy.js が bc.inspectFile を呼ぶ箇所)だけが missing を返すようにする。
+  // 最初の検査(binary-cache 内部の呼び出し)は実物のまま ok を返す。サンドボックスのパッケージの lib を対象にする
+  const preload = path.join(sb.dir, 'recheck-missing.js');
+  const libPath = path.join(path.resolve(path.dirname(sb.agy), '..'), 'lib', 'binary-cache.js');
+  fs.writeFileSync(preload, [
+    `const bc = require(${JSON.stringify(libPath)});`,
+    "bc.inspectFile = () => 'missing';",
+    '',
+  ].join('\n'));
+  const before = treeOf(sb.home);
+  const r = runAgy(sb, ['--version'], {
+    MOCK_VA_BITS: '39',
+    MOCK_HTTPS_MODE: 'tripwire',
+    NODE_OPTIONS: '--require ' + MOCK + ' --require ' + preload,
+  });
+  assertNoFetchExit(sb, r, MSG_MISSING, 'race', before);
+});
+
+test('--version(通常): 本体の実行後にキャッシュが消えても自己回復せず、本体の終了コードを返す', () => {
+  const sb = setup('nf-noheal', '1.2.16', { consent: true });
+  const file = prepareVa39Cache(sb, '1.2.16');
+  const loader = path.join(sb.prefix, 'glibc', 'lib', 'ld-linux-aarch64.so.1');
+  // 起動した成果物(--library-path の次の引数)を消して失敗する。bin-launch-ensure.test.js の E5 と同じ作り
+  fs.writeFileSync(loader, [
+    `#!${process.execPath}`,
+    "const fs = require('node:fs');",
+    'const args = process.argv.slice(2);',
+    "const bin = args[args.indexOf('--library-path') + 2];",
+    'fs.rmSync(bin);',
+    'process.stderr.write("vanished\\n");',
+    'process.exit(1);',
+    '',
+  ].join('\n'));
+  fs.chmodSync(loader, 0o755);
+  const r = runAgy(sb, ['--version'], { MOCK_VA_BITS: '39', MOCK_HTTPS_MODE: 'tripwire' });
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /vanished/);
+  assert.doesNotMatch(r.stderr, /取得し直して起動します/);
+  assert.deepEqual(readLog(sb.mockLog), []);
+  assert.equal(fs.existsSync(file), false);
+});
+
+// 環境変数を指定した --version は従来どおり(同意を先に求め、同意済みなら取得を試みる)。変更前のコードでも同じ結果になる
+test('--version: REFRESH=1 / FORCE_LATEST=1(単独・両方)は従来どおり、同意を先に求め、同意済みなら取得を試みる', () => {
+  const envs = [
+    { AGY_TERMUX_REFRESH: '1' },
+    { AGY_TERMUX_FORCE_LATEST: '1' },
+    { AGY_TERMUX_REFRESH: '1', AGY_TERMUX_FORCE_LATEST: '1' },
+  ];
+  envs.forEach((e, i) => {
+    const label = Object.keys(e).join('+');
+    // 同意なし・非 TTY: 同意が先に求められ、取得せず終了コード 1。「版を表示できません」の案内には進まない
+    const a = setup(`nf-env-a-${i}`, '1.2.16', { consent: false });
+    const ra = runAgy(a, ['--version'], { ...e, MOCK_HTTPS_MODE: 'tripwire' });
+    assert.equal(ra.status, 1, `${label}: ${ra.stderr}`);
+    assert.equal(ra.stdout, '', label);
+    assert.match(ra.stderr, /同意/, label);
+    assert.doesNotMatch(ra.stderr, /版を表示できません/, label);
+    assert.deepEqual(readLog(a.mockLog), [], label);
+    // 同意済み: 取得を試みる(tripwire の通信記録が 1 件以上)。「版を表示できません」の案内には進まない
+    const b = setup(`nf-env-b-${i}`, '1.2.16', { consent: true });
+    prepareVa39Cache(b, '1.2.16');
+    const rb = runAgy(b, ['--version'], { ...e, MOCK_VA_BITS: '39', MOCK_HTTPS_MODE: 'tripwire' });
+    assert.doesNotMatch(rb.stderr, /版を表示できません/, label);
+    assert.ok(readLog(b.mockLog).length >= 1, `${label}: 通信の試行が無い\n${rb.stderr}`);
+  });
+});
+
+// 標準入力を開いたまま閉じない子プロセスで実行し、待ち続けないことを確かめる(spawnSync は入力を閉じてしまうので spawn を使う)。
+// stdin の isTTY は TTY_SHIM で真にする(lib/consent.js は isTTY が偽なら入力を待たないため)
+function runAgyOpenStdin(sb, args, env, timeoutMs) {
+  return new Promise((resolve) => {
+    const child = spawnChild(process.execPath, [sb.agy, ...args], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: {
+        PATH: `${sb.fakeBin}:${process.env.PATH}`,
+        HOME: sb.home,
+        PREFIX: sb.prefix,
+        NPM_LOG: sb.npmLog,
+        MOCK_HTTPS_LOG: sb.mockLog,
+        MOCK_VA_BITS: '48',
+        NODE_OPTIONS: '--require ' + MOCK + ' --import ' + TTY_SHIM,
+        ...env,
+      },
+    });
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
+    child.on('close', (status) => {
+      clearTimeout(timer);
+      resolve({ status, stdout, stderr, timedOut });
+    });
+  });
+}
+
+test('--version(通常): stdin が TTY で未回答でも、同意を待たずに案内して終了する(待ち続けない)', async () => {
+  const sb = setup('nf-tty', '1.2.16', { consent: false });
+  const r = await runAgyOpenStdin(sb, ['--version'], { MOCK_HTTPS_MODE: 'tripwire' }, 10000);
+  assert.equal(r.timedOut, false, r.stderr);
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, MSG_MISSING);
+  assert.doesNotMatch(r.stderr, /同意/);
+  assert.deepEqual(readLog(sb.mockLog), []);
+});
+
+// 対照: 同じ条件で FORCE_LATEST=1 なら同意を待ち続ける(上のテストの方法で待機を検出できることの確認)
+test('--version(対照): FORCE_LATEST=1 は TTY で未回答だと同意を待ち続ける(待機の検出方法の確認)', async () => {
+  const sb = setup('nf-tty-control', '1.2.16', { consent: false });
+  const r = await runAgyOpenStdin(sb, ['--version'], { AGY_TERMUX_FORCE_LATEST: '1', MOCK_HTTPS_MODE: 'tripwire' }, 3000);
+  assert.equal(r.timedOut, true, r.stderr);
 });
