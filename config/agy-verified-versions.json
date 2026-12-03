@@ -45,5 +45,5 @@
   "source_repo": "google-antigravity/antigravity-cli",
   "verified_date": "2026-12-04",
   "release_state": "stable",
-  "notes": "Promoted via promote-agy-candidate.js --confirm-device-verified on 2026-12-04. VA39 expectation change approved: 1.5.22 のパッチ件数・patcher rev・コンテナ構成は 1.5.16 と同一で、本体サイズ差に伴う offset と size のみが変化している。1.5.22 を端末の TUI で確認した (changed: breakdown[0].size: 257774256 -> 267342824; breakdown[1].offset: 226731826 -> 229913315; breakdown[1].size: 6263488 -> 6247168). Device/functional verification confirmed by the operator invoking this script with --confirm-device-verified."
+  "notes": "Verified release. The VA39 expectation was updated for this binary: only the section sizes and offsets changed; the patch counts, patcher revision and container layout are the same as the previous verified release."
 }
