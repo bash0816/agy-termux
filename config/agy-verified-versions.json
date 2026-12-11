@@ -1,8 +1,8 @@
 {
-  "tag_name": "1.5.25",
-  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.25/agy_cli_linux_arm64.tar.gz",
-  "sha256_tar": "b0b2245872d8d1663d62567ecb8c58138c92597aca8ebaabcdfa30b03bfb9115",
-  "sha256_binary": "95fb63ae0c7768dac430a24f165c40da48f72055c46bf6a9fc63c4de1768e200",
+  "tag_name": "1.5.28",
+  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.28/agy_cli_linux_arm64.tar.gz",
+  "sha256_tar": "5080e164544c0fd2f94bb2734e8a510d93793f0d7f0a58e62e5b9542540d7479",
+  "sha256_binary": "3939d744421f1dc2a201064330fc7b861d1647ea0ba6b76a8cb5641171b70932",
   "va39_patcher_rev": 2,
   "va39_patch_counts": {
     "ubfx": 0,
@@ -15,7 +15,7 @@
     {
       "kind": "main",
       "offset": 0,
-      "size": 299324392,
+      "size": 307516416,
       "counts": {
         "ubfx": 0,
         "lsl": 7,
@@ -26,8 +26,8 @@
     },
     {
       "kind": "embedded",
-      "offset": 261653683,
-      "size": 6253024,
+      "offset": 269776763,
+      "size": 6271640,
       "counts": {
         "ubfx": 0,
         "lsl": 0,
@@ -37,13 +37,13 @@
       }
     }
   ],
-  "va39_patched_sha256": "10adeb0468f1ee070ca57559b9b3df48a64dce9749244d6b908a1042cd500350",
-  "va39_patched_size": 299324392,
-  "release_id": 470076832,
-  "asset_id": 835521304,
-  "asset_updated_at": "2026-12-05T06:19:46Z",
+  "va39_patched_sha256": "5dd8e8df99b4015d059cc2c1218f62bda1f3eea074d2011750e512cd42504146",
+  "va39_patched_size": 307516416,
+  "release_id": 476311802,
+  "asset_id": 859219651,
+  "asset_updated_at": "2026-12-10T07:34:08Z",
   "source_repo": "google-antigravity/antigravity-cli",
-  "verified_date": "2026-12-09",
+  "verified_date": "2026-12-11",
   "release_state": "stable",
-  "notes": "Promoted via promote-agy-candidate.js --confirm-device-verified on 2026-12-09. VA39 expectation change approved: upstream binary grew; patch counts unchanged; verified on device (changed: breakdown[0].size: 267342824 -> 299324392; breakdown[1].offset: 229913315 -> 261653683; breakdown[1].size: 6247168 -> 6253024). Device/functional verification confirmed by the operator invoking this script with --confirm-device-verified."
+  "notes": "Promoted via promote-agy-candidate.js --confirm-device-verified on 2026-12-11. VA39 expectation change approved: upstream binary grew in 1.5.28; only section sizes and offsets changed; patch counts and patcher revision unchanged (changed: breakdown[0].size: 299324392 -> 307516416; breakdown[1].offset: 261653683 -> 269776763; breakdown[1].size: 6253024 -> 6271640). Device/functional verification confirmed by the operator invoking this script with --confirm-device-verified."
 }
