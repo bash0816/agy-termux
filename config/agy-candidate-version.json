@@ -1,8 +1,8 @@
 {
-  "tag_name": "1.5.30",
-  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.30/agy_cli_linux_arm64.tar.gz",
-  "sha256_tar": "7e03cd5ba796e4ee2c961e3085a1fe6561e7bb554e5f27f4c7535171c33ed192",
-  "sha256_binary": "6c4c301c7aaf7387d9dfd79fdee3a6807b7a65834e99b9652be7162e063c29df",
+  "tag_name": "1.5.31",
+  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.31/agy_cli_linux_arm64.tar.gz",
+  "sha256_tar": "821aa8ed33fc494b53f178b1a77b6fb9e9bbb4fd3f9e41ea32fb6ded19be4d08",
+  "sha256_binary": "28e4cc78a83ae7bbdcf225524408e552697edd96e4f73c2aa79d3295670fcd58",
   "va39_patcher_rev": 2,
   "va39_patch_counts": {
     "ubfx": 0,
@@ -15,7 +15,7 @@
     {
       "kind": "main",
       "offset": 0,
-      "size": 324162536,
+      "size": 331633640,
       "counts": {
         "ubfx": 0,
         "lsl": 7,
@@ -26,8 +26,8 @@
     },
     {
       "kind": "embedded",
-      "offset": 283075640,
-      "size": 6317888,
+      "offset": 287292609,
+      "size": 6317440,
       "counts": {
         "ubfx": 0,
         "lsl": 0,
@@ -37,20 +37,20 @@
       }
     }
   ],
-  "va39_patched_sha256": "9da1cd65d68b41d30c54700508c74858302ff327ec78a9a27c941f3d6204d526",
-  "va39_patched_size": 324162536,
+  "va39_patched_sha256": "a63f2feb5b93a3bb994f7e02a058f7ea621106e7def124b4d94de52819a6a77a",
+  "va39_patched_size": 331633640,
   "va39_baseline_comparison": {
     "status": "changed",
     "differences": [
-      "breakdown[0].size: 307516416 -> 324162536",
-      "breakdown[1].offset: 269776763 -> 283075640",
-      "breakdown[1].size: 6271640 -> 6317888"
+      "breakdown[0].size: 307516416 -> 331633640",
+      "breakdown[1].offset: 269776763 -> 287292609",
+      "breakdown[1].size: 6271640 -> 6317440"
     ]
   },
-  "release_id": 479273575,
-  "asset_id": 869181936,
-  "asset_updated_at": "2026-12-12T08:02:01Z",
+  "release_id": 482554842,
+  "asset_id": 882742138,
+  "asset_updated_at": "2026-12-15T01:50:55Z",
   "source_repo": "google-antigravity/antigravity-cli",
-  "detected_date": "2026-12-14",
+  "detected_date": "2026-12-16",
   "status": "pending_device_verification"
 }
