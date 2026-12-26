@@ -45,5 +45,5 @@
   "source_repo": "google-antigravity/antigravity-cli",
   "verified_date": "2026-12-26",
   "release_state": "stable",
-  "notes": "Promoted via promote-agy-candidate.js --confirm-device-verified on 2026-12-26. VA39 expectation change approved: mmap 7→3 は上流 1.6.2 以降の命令構成の変化。隔離環境で取得・パッチ・pin照合(パッチ後 sha256 一致、COUNT_MISMATCH なし)を確認し、実機 TUI(起動・認証・動作)でもユーザー確認済み (changed: counts.mmap: 7 -> 3; breakdown[0].size: 344937448 -> 354898920; breakdown[0].counts.mmap: 7 -> 3; breakdown[1].offset: 300352872 -> 309517412; breakdown[1].size: 6318392 -> 6322320). Device/functional verification confirmed by the operator invoking this script with --confirm-device-verified."
+  "notes": "Promoted via promote-agy-candidate.js --confirm-device-verified on 2026-12-26. VA39 expectation change approved: mmap 7→3. 隔離環境で取得・パッチ後の sha256 と size が候補 pin に一致し、COUNT_MISMATCH なし。実機 TUI の起動・認証・動作をユーザー確認済み。 (changed: counts.mmap: 7 -> 3; breakdown[0].size: 344937448 -> 354898920; breakdown[0].counts.mmap: 7 -> 3; breakdown[1].offset: 300352872 -> 309517412; breakdown[1].size: 6318392 -> 6322320). Device/functional verification confirmed by the operator invoking this script with --confirm-device-verified."
 }
