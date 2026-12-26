@@ -1,4 +1,15 @@
-## 1.6.0 — 2026-12-24 ✅ Current \/ 現行版
+## 1.6.4 — 2026-12-26 ✅ Current \/ 現行版
+
+Google Antigravity CLI (agy) v1.6.4 対応。Termux 実機検証済み。
+agy v1.6.4 support. Verified on Termux (Android ARM64).
+
+```sh
+npm install -g @bash0816/agy-termux
+```
+
+---
+
+## 1.6.0 — 2026-12-24 ✅
 
 Google Antigravity CLI (agy) v1.6.0 対応。Termux 実機検証済み。
 agy v1.6.0 support. Verified on Termux (Android ARM64).
