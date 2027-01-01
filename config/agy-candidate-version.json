@@ -1,8 +1,8 @@
 {
-  "tag_name": "1.6.6",
-  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.6.6/agy_cli_linux_arm64.tar.gz",
-  "sha256_tar": "5b29ea903b311672f3fc9cd36f53869a4cd8fe61cc31f4682394bf80425e9cdd",
-  "sha256_binary": "fa54ec5773bc66c8d51889f3f1a6338e1ca4176ebeaec4b407668b057c40063e",
+  "tag_name": "1.6.7",
+  "download_url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.6.7/agy_cli_linux_arm64.tar.gz",
+  "sha256_tar": "64e6b4a11b351e6b9a7bdd17763671cc0ed1bb49a439c2d0395d6057981b1200",
+  "sha256_binary": "f4db45594b181f46b23a44706db6961e3479c8a1fb025303d0477989f58415a4",
   "va39_patcher_rev": 2,
   "va39_patch_counts": {
     "ubfx": 0,
@@ -15,7 +15,7 @@
     {
       "kind": "main",
       "offset": 0,
-      "size": 355226600,
+      "size": 355947520,
       "counts": {
         "ubfx": 0,
         "lsl": 7,
@@ -26,7 +26,7 @@
     },
     {
       "kind": "embedded",
-      "offset": 309792437,
+      "offset": 310482623,
       "size": 6321448,
       "counts": {
         "ubfx": 0,
@@ -37,20 +37,19 @@
       }
     }
   ],
-  "va39_patched_sha256": "d43772bacff8a45a2c7e2e18ffb936d53a5121b9e50dbf22bcefedd40c34d269",
-  "va39_patched_size": 355226600,
+  "va39_patched_sha256": "7ccc72b39da6b2c4243d62bb2e64db8a4d94f8a0d4c16e9197af1cf769bde57b",
+  "va39_patched_size": 355947520,
   "va39_baseline_comparison": {
     "status": "changed",
     "differences": [
-      "breakdown[0].size: 354898920 -> 355226600",
-      "breakdown[1].offset: 309517412 -> 309792437",
-      "breakdown[1].size: 6322320 -> 6321448"
+      "breakdown[0].size: 355226600 -> 355947520",
+      "breakdown[1].offset: 309792437 -> 310482623"
     ]
   },
-  "release_id": 503450338,
-  "asset_id": 969529275,
-  "asset_updated_at": "2026-12-30T05:03:21Z",
+  "release_id": 504849530,
+  "asset_id": 975642032,
+  "asset_updated_at": "2026-12-31T03:16:11Z",
   "source_repo": "google-antigravity/antigravity-cli",
-  "detected_date": "2026-12-31",
+  "detected_date": "2027-01-02",
   "status": "pending_device_verification"
 }
